@@ -58,3 +58,23 @@ export async function searchEvents(query: EventSearchQuery) {
 
   return Event.find(filter).sort({ dateTime: 1 });
 }
+
+async function findEventOrThrow(id: string) {
+  const event = await Event.findById(id);
+  if (!event) throw new AppError(404, 'Event not found');
+  return event;
+}
+
+export async function updateEvent(id: string, input: Record<string, unknown>) {
+  const event = await findEventOrThrow(id);
+  if (input.eventCode !== undefined) {
+    await assertEventCodeAvailable(input.eventCode as string, id);
+  }
+  event.set(input);
+  return event.save();
+}
+
+export async function deleteEvent(id: string) {
+  const deleted = await Event.findByIdAndDelete(id);
+  if (!deleted) throw new AppError(404, 'Event not found');
+}

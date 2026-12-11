@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../middleware/auth';
-import { createEvent, listEvents, searchEvents } from '../controllers/eventController';
+import {
+  createEvent,
+  deleteEvent,
+  listEvents,
+  searchEvents,
+  updateEvent,
+} from '../controllers/eventController';
 
 const router = Router();
 
@@ -8,7 +14,9 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', listEvents);
-router.get('/search', searchEvents);
+router.get('/search', searchEvents); // must stay above "/:id" routes
 router.post('/', requireAdmin, createEvent);
+router.put('/:id', requireAdmin, updateEvent);
+router.delete('/:id', requireAdmin, deleteEvent);
 
 export default router;
