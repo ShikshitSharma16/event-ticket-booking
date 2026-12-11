@@ -1,3 +1,4 @@
+import { assertPositiveInteger } from '../utils/validation';
 import { Event } from '../models/Event';
 import { AppError } from '../utils/AppError';
 
@@ -77,4 +78,15 @@ export async function updateEvent(id: string, input: Record<string, unknown>) {
 export async function deleteEvent(id: string) {
   const deleted = await Event.findByIdAndDelete(id);
   if (!deleted) throw new AppError(404, 'Event not found');
+}
+
+export async function addSeats(id: string, seats: unknown) {
+  assertPositiveInteger(seats, 'Number of seats');
+  const event = await Event.findByIdAndUpdate(
+    id,
+    { $inc: { seatsAvailable: seats } },
+    { returnDocument: 'after' },
+  );
+  if (!event) throw new AppError(404, 'Event not found');
+  return event;
 }
