@@ -90,3 +90,37 @@ describe('POST /api/events/:id/book', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('POST /api/events/:id/add-seats', () => {
+  const addSeats = (eventId: string, token: string, body: object) =>
+    request(app).post(`/api/events/${eventId}/add-seats`).set('Authorization', `Bearer ${token}`).send(body);
+
+  it('lets an admin add seats to an event', async () => {
+    const { token } = await createUserWithToken('admin');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+
+    const res = await addSeats(event.id, token, { seats: 50 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.seatsAvailable).toBe(60);
+  });
+
+  it.each([0, -5, 1.5, 'many'])('rejects an invalid seat count (%p) with 400', async (seats) => {
+    const { token } = await createUserWithToken('admin');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+
+    const res = await addSeats(event.id, token, { seats });
+
+    expect(res.status).toBe(400);
+    expect(await seatsOf(event.id)).toBe(10);
+  });
+
+  it('forbids a non-admin user with 403', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent());
+
+    const res = await addSeats(event.id, token, { seats: 50 });
+
+    expect(res.status).toBe(403);
+  });
+});
