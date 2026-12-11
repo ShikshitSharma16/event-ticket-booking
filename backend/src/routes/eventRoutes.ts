@@ -7,6 +7,7 @@ import {
   searchEvents,
   updateEvent,
 } from '../controllers/eventController';
+import { bookTickets } from '../controllers/bookingController';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.get('/search', searchEvents); // must stay above "/:id" routes
 router.post('/', requireAdmin, createEvent);
 router.put('/:id', requireAdmin, updateEvent);
 router.delete('/:id', requireAdmin, deleteEvent);
+router.post('/:id/book', bookTickets);
 
 export default router;
