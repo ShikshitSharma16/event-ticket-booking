@@ -1,0 +1,92 @@
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app';
+import { Event } from '../src/models/Event';
+import { Booking } from '../src/models/Booking';
+import { createUserWithToken, daysFromNow, sampleEvent } from './helpers';
+
+const app = createApp();
+
+const book = (eventId: string, token: string, body: object) =>
+  request(app).post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${token}`).send(body);
+
+const seatsOf = async (eventId: string) => (await Event.findById(eventId))?.seatsAvailable;
+
+describe('POST /api/events/:id/book', () => {
+  it('books tickets, stores the booking and reduces seats available', async () => {
+    const { user, token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ ticketPrice: 500, seatsAvailable: 10 }));
+
+    const res = await book(event.id, token, { tickets: 3 });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ tickets: 3, totalPrice: 1500, status: 'confirmed' });
+    expect(res.body.bookedAt).toEqual(expect.any(String));
+
+    const stored = await Booking.findById(res.body.id);
+    expect(stored?.user.toString()).toBe(user.id);
+    expect(stored?.event.toString()).toBe(event.id);
+    expect(await seatsOf(event.id)).toBe(7);
+  });
+
+  it('keeps the price paid even if the ticket price changes later', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ ticketPrice: 500 }));
+
+    const res = await book(event.id, token, { tickets: 2 });
+    await Event.findByIdAndUpdate(event.id, { ticketPrice: 900 });
+
+    expect((await Booking.findById(res.body.id))?.totalPrice).toBe(1000);
+  });
+
+  it.each([0, -1, 2.5, 'two', null])(
+    'rejects an invalid ticket count (%p) and leaves seats unchanged',
+    async (tickets) => {
+      const { token } = await createUserWithToken('user');
+      const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+
+      const res = await book(event.id, token, { tickets });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toEqual(expect.any(String));
+      expect(await seatsOf(event.id)).toBe(10);
+    },
+  );
+
+  it('rejects booking more tickets than seats available', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 2 }));
+
+    const res = await book(event.id, token, { tickets: 3 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/seats available/i);
+    expect(await seatsOf(event.id)).toBe(2);
+  });
+
+  it('rejects booking an event that has already started', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ dateTime: daysFromNow(-1) }));
+
+    const res = await book(event.id, token, { tickets: 1 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/already started/i);
+  });
+
+  it('returns 404 for an unknown event', async () => {
+    const { token } = await createUserWithToken('user');
+
+    const res = await book(new mongoose.Types.ObjectId().toString(), token, { tickets: 1 });
+
+    expect(res.status).toBe(404);
+  });
+
+  it('requires authentication', async () => {
+    const event = await Event.create(sampleEvent());
+
+    const res = await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 });
+
+    expect(res.status).toBe(401);
+  });
+});
