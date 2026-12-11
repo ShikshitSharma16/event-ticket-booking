@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import { listMyBookings } from '../controllers/bookingController';
+import { cancelBooking, listMyBookings } from '../controllers/bookingController';
 
 const router = Router();
 
 router.use(authenticate);
 
 router.get('/me', listMyBookings);
+router.post('/:id/cancel', cancelBooking);
 
 export default router;

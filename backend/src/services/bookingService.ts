@@ -44,3 +44,33 @@ export async function listMyBookings(userId: string) {
     .sort({ bookedAt: -1, _id: -1 })
     .populate('event', 'eventCode name venue category dateTime ticketPrice');
 }
+
+/** Cancels a booking for its owner before the event starts, returning its tickets. */
+export async function cancelBooking(userId: string, bookingId: string) {
+  const booking = await Booking.findById(bookingId);
+  if (!booking) throw new AppError(404, 'Booking not found');
+  if (booking.user.toString() !== userId) {
+    throw new AppError(403, 'You can only cancel your own bookings');
+  }
+  if (booking.status === 'cancelled') {
+    throw new AppError(400, 'This booking is already cancelled');
+  }
+
+  const event = await Event.findById(booking.event);
+  if (event && event.dateTime <= new Date()) {
+    throw new AppError(400, 'Cannot cancel: this event has already started');
+  }
+
+  // Atomic status change, so two simultaneous cancel requests can't return the seats twice.
+  const cancelled = await Booking.findOneAndUpdate(
+    { _id: bookingId, status: 'confirmed' },
+    { status: 'cancelled' },
+    { returnDocument: 'after' },
+  );
+  if (!cancelled) throw new AppError(400, 'This booking is already cancelled');
+
+  if (event) {
+    await Event.updateOne({ _id: event._id }, { $inc: { seatsAvailable: cancelled.tickets } });
+  }
+  return cancelled;
+}
