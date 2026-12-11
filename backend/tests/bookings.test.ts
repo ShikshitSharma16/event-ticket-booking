@@ -149,3 +149,66 @@ describe('GET /api/bookings/me', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('POST /api/bookings/:id/cancel', () => {
+  const cancel = (bookingId: string, token: string) =>
+    request(app).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', `Bearer ${token}`);
+
+  it('cancels my booking and returns its tickets to the event', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+    const booked = await book(event.id, token, { tickets: 4 });
+
+    const res = await cancel(booked.body.id, token);
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+    expect(await seatsOf(event.id)).toBe(10);
+  });
+
+  it("forbids cancelling another user's booking", async () => {
+    const owner = await createUserWithToken('user', 'owner@test.com');
+    const intruder = await createUserWithToken('user', 'intruder@test.com');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+    const booked = await book(event.id, owner.token, { tickets: 4 });
+
+    const res = await cancel(booked.body.id, intruder.token);
+
+    expect(res.status).toBe(403);
+    expect((await Booking.findById(booked.body.id))?.status).toBe('confirmed');
+    expect(await seatsOf(event.id)).toBe(6);
+  });
+
+  it('cannot cancel the same booking twice', async () => {
+    const { token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ seatsAvailable: 10 }));
+    const booked = await book(event.id, token, { tickets: 4 });
+
+    await cancel(booked.body.id, token);
+    const res = await cancel(booked.body.id, token);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/already cancelled/i);
+    expect(await seatsOf(event.id)).toBe(10);
+  });
+
+  it('cannot cancel after the event has started', async () => {
+    const { user, token } = await createUserWithToken('user');
+    const event = await Event.create(sampleEvent({ dateTime: daysFromNow(-1), seatsAvailable: 5 }));
+    const booking = await Booking.create({ user: user.id, event: event.id, tickets: 2, totalPrice: 1000 });
+
+    const res = await cancel(booking.id, token);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/already started/i);
+    expect(await seatsOf(event.id)).toBe(5);
+  });
+
+  it('returns 404 for an unknown booking', async () => {
+    const { token } = await createUserWithToken('user');
+
+    const res = await cancel(new mongoose.Types.ObjectId().toString(), token);
+
+    expect(res.status).toBe(404);
+  });
+});
