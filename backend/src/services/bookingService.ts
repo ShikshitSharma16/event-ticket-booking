@@ -37,3 +37,10 @@ export async function bookTickets(userId: string, eventId: string, tickets: unkn
     throw err;
   }
 }
+
+/** The user's bookings, newest first, with the event details the UI needs. */
+export async function listMyBookings(userId: string) {
+  return Booking.find({ user: userId })
+    .sort({ bookedAt: -1, _id: -1 })
+    .populate('event', 'eventCode name venue category dateTime ticketPrice');
+}

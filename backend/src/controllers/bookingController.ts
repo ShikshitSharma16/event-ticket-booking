@@ -9,3 +9,7 @@ export const bookTickets = asyncHandler(async (req, res) => {
   );
   res.status(201).json(booking);
 });
+
+export const listMyBookings = asyncHandler(async (req, res) => {
+  res.json(await bookingService.listMyBookings(req.user!.id));
+});

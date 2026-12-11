@@ -124,3 +124,28 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('GET /api/bookings/me', () => {
+  it('returns only my bookings, newest first, with event details', async () => {
+    const me = await createUserWithToken('user', 'me@test.com');
+    const other = await createUserWithToken('user', 'other@test.com');
+    const first = await Event.create(sampleEvent({ eventCode: 'FIRST', name: 'First Show' }));
+    const second = await Event.create(sampleEvent({ eventCode: 'SECOND', name: 'Second Show' }));
+
+    await book(first.id, me.token, { tickets: 1 });
+    await book(second.id, me.token, { tickets: 2 });
+    await book(first.id, other.token, { tickets: 1 });
+
+    const res = await request(app).get('/api/bookings/me').set('Authorization', `Bearer ${me.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+    expect(res.body[0]).toMatchObject({ tickets: 2, event: { name: 'Second Show' } });
+    expect(res.body[1]).toMatchObject({ tickets: 1, event: { name: 'First Show' } });
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app).get('/api/bookings/me');
+    expect(res.status).toBe(401);
+  });
+});
