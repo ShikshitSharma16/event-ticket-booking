@@ -1,5 +1,9 @@
 import 'dotenv/config';
+import dns from 'node:dns';
 import mongoose from 'mongoose';
+
+// Some Windows networks fail Atlas SRV lookups, so use public DNS servers.
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 process.env.JWT_SECRET ??= 'test-secret';
 
