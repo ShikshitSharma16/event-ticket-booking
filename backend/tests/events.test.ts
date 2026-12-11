@@ -35,3 +35,29 @@ describe('POST /api/events', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('POST /api/events validation', () => {
+  it('rejects a duplicate event code with 409', async () => {
+    const { token } = await createUserWithToken('admin');
+    await request(app).post('/api/events').set('Authorization', `Bearer ${token}`).send(sampleEvent());
+
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send(sampleEvent({ name: 'Another Show' }));
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/event code already exists/i);
+  });
+
+  it('rejects missing or invalid fields with 400', async () => {
+    const { token } = await createUserWithToken('admin');
+
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send(sampleEvent({ name: '', category: 'party' }));
+
+    expect(res.status).toBe(400);
+  });
+});
