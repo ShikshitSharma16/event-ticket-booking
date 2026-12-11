@@ -7,7 +7,8 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "dev": "ts-node-dev src/server.ts",
-    "seed:admin": "ts-node src/scripts/seedAdmin.ts"
+    "seed:admin": "ts-node src/scripts/seedAdmin.ts",
+    "seed:events": "ts-node src/scripts/seedEvents.ts"
   },
   "keywords": [],
   "author": "",
