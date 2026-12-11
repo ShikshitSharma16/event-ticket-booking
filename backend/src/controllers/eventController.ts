@@ -4,3 +4,11 @@ import { asyncHandler } from '../utils/asyncHandler';
 export const createEvent = asyncHandler(async (req, res) => {
   res.status(201).json(await eventService.createEvent(req.body));
 });
+
+export const listEvents = asyncHandler(async (_req, res) => {
+  res.json(await eventService.listUpcomingEvents());
+});
+
+export const searchEvents = asyncHandler(async (req, res) => {
+  res.json(await eventService.searchEvents(req.query as eventService.EventSearchQuery));
+});

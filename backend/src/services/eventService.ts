@@ -1,6 +1,19 @@
 import { Event } from '../models/Event';
 import { AppError } from '../utils/AppError';
 
+export interface EventSearchQuery {
+  name?: string;
+  venue?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
+/** Escapes user input so it is matched literally inside a regular expression. */
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** Throws 409 if another event already uses this code (optionally ignoring one event id). */
 async function assertEventCodeAvailable(eventCode: string, excludeId?: string) {
   const clash = excludeId
@@ -15,4 +28,33 @@ async function assertEventCodeAvailable(eventCode: string, excludeId?: string) {
 export async function createEvent(input: Record<string, unknown>) {
   await assertEventCodeAvailable(input.eventCode as string);
   return Event.create(input);
+}
+
+/** Events that have not started yet, soonest first. */
+export async function listUpcomingEvents() {
+  return Event.find({ dateTime: { $gte: new Date() } }).sort({ dateTime: 1 });
+}
+
+/** Builds a Mongo filter from optional search fields; all given fields must match. */
+export async function searchEvents(query: EventSearchQuery) {
+  // Built dynamically from optional fields, so typed loosely on purpose.
+  const filter: Record<string, any> = {};
+
+  if (query.name) filter.name = { $regex: escapeRegex(query.name), $options: 'i' };
+  if (query.venue) filter.venue = { $regex: escapeRegex(query.venue), $options: 'i' };
+  if (query.category) filter.category = query.category;
+
+  if (query.from || query.to) {
+    filter.dateTime = {};
+    if (query.from) filter.dateTime.$gte = new Date(query.from);
+    if (query.to) filter.dateTime.$lte = new Date(query.to);
+  }
+
+  if (query.minPrice || query.maxPrice) {
+    filter.ticketPrice = {};
+    if (query.minPrice) filter.ticketPrice.$gte = Number(query.minPrice);
+    if (query.maxPrice) filter.ticketPrice.$lte = Number(query.maxPrice);
+  }
+
+  return Event.find(filter).sort({ dateTime: 1 });
 }
