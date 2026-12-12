@@ -25,6 +25,7 @@ beforeAll(async () => {
 afterEach(clearDatabase);
 
 afterAll(async () => {
-  await mongoose.connection.dropDatabase();
+  // Clearing collections needs only read/write access; dropping a whole database needs more.
+  await clearDatabase();
   await mongoose.disconnect();
 });

@@ -1,0 +1,60 @@
+
+> backend@1.0.0 test:coverage
+> jest --coverage
+
+PASS tests/bookings.test.ts (12.891 s)
+  POST /api/events/:id/book
+    √ books tickets, stores the booking and reduces seats available (514 ms)
+    √ keeps the price paid even if the ticket price changes later (476 ms)
+    √ rejects an invalid ticket count (0) and leaves seats unchanged (303 ms)
+    √ rejects an invalid ticket count (-1) and leaves seats unchanged (316 ms)
+    √ rejects an invalid ticket count (2.5) and leaves seats unchanged (317 ms)
+    √ rejects an invalid ticket count ("two") and leaves seats unchanged (315 ms)
+    √ rejects an invalid ticket count (null) and leaves seats unchanged (313 ms)
+    √ rejects booking more tickets than seats available (403 ms)
+    √ rejects booking an event that has already started (371 ms)
+    √ returns 404 for an unknown event (307 ms)
+    √ requires authentication (207 ms)
+  POST /api/events/:id/add-seats
+    √ lets an admin add seats to an event (312 ms)
+    √ rejects an invalid seat count (0) with 400 (312 ms)
+    √ rejects an invalid seat count (-5) with 400 (310 ms)
+    √ rejects an invalid seat count (1.5) with 400 (314 ms)
+    √ rejects an invalid seat count ("many") with 400 (314 ms)
+    √ forbids a non-admin user with 403 (260 ms)
+  GET /api/bookings/me
+    √ returns only my bookings, newest first, with event details (746 ms)
+    √ requires authentication (167 ms)
+  POST /api/bookings/:id/cancel
+    √ cancels my booking and returns its tickets to the event (571 ms)
+    √ forbids cancelling another user's booking (546 ms)
+    √ cannot cancel the same booking twice (628 ms)
+    √ cannot cancel after the event has started (442 ms)
+    √ returns 404 for an unknown booking (265 ms)
+
+PASS tests/events.test.ts (6.639 s)
+  POST /api/events
+    √ lets an admin create an event (330 ms)
+    √ rejects a request without a token with 401 (162 ms)
+    √ forbids a non-admin user with 403 (208 ms)
+  POST /api/events validation
+    √ rejects a duplicate event code with 409 (336 ms)
+    √ rejects missing or invalid fields with 400 (257 ms)
+  GET /api/events
+    √ requires authentication (147 ms)
+    √ lists only upcoming events, soonest first (312 ms)
+  GET /api/events/search
+    √ matches the name case-insensitively (305 ms)
+    √ filters by venue and by category (350 ms)
+    √ filters by price range (311 ms)
+    √ filters by date range (299 ms)
+  PUT /api/events/:id
+    √ lets an admin update an event (353 ms)
+    √ allows an event to keep its own event code (375 ms)
+    √ rejects an event code used by another event with 409 (381 ms)
+    √ returns 404 for an unknown event (258 ms)
+    √ forbids a non-admin user with 403 (269 ms)
+  DELETE /api/events/:id
+    √ lets an admin delete an event (343 ms)
+    √ forbids a non-admin user with 403 (249 ms)
+

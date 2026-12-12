@@ -1,0 +1,16 @@
+
+> frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/hp/event-ticket-booking/frontend
+
+ ✓ src/utils/eventStatus.test.ts (6 tests) 6ms
+ ✓ src/components/EventCard.test.tsx (4 tests) 110ms
+ ✓ src/components/BookingCard.test.tsx (4 tests) 111ms
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  10:37:58
+   Duration  2.27s (environment 74%, setup 16%, import 5%, tests 4%, transform 1%)
+
