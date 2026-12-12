@@ -132,7 +132,7 @@ cd frontend && npm test              # 14 component and logic tests
 ```
 
 ### Test Report
-- **Backend:** 46 tests passing, ✏️ __% line coverage. Full output: [`docs/backend-test-report.txt`](docs/backend-test-report.txt)
+- **Backend:** 46 tests passing, 96% line coverage. Full output: [`docs/backend-test-report.txt`](docs/backend-test-report.txt)
 - **Frontend:** 14 tests passing. Full output: [`docs/frontend-test-report.txt`](docs/frontend-test-report.txt)
 
 ![Coverage](docs/screenshots/coverage.png)
@@ -171,3 +171,8 @@ The commit history follows **Red → Green → Refactor**: each feature starts w
 Every commit where AI was used has Claude as a co-author.
 
 ### Reflection
+
+AI saved me a lot of time on setup and boilerplate, but I still ran every test myself and checked that each one failed before it passed. 
+I caught a few problems on my own, like my tests and app sharing one database. 
+I learned why booking needs a single atomic update to avoid overselling. 
+Next time I would read each generated file more carefully before committing it.
